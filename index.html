@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>取説：Shopify＋GA4 月次レポート自動化</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --cream:#F5F0E8; --brown:#6B5A3E; --green:#5C7A4E; --green-light:#7A9E6A;
+    --green-pale:#EBF2E8; --orange:#C8783A; --orange-pale:#FDF0E4;
+    --blue:#2E6DAD; --blue-pale:#E8F0F8;
+    --text:#2D2416; --muted:#8A7A68; --border:#D4C9B8; --white:#FFFFFF;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Noto Sans JP',sans-serif;background:var(--cream);color:var(--text);line-height:1.7;}
+
+  header{background:var(--white);border-bottom:2px solid var(--border);padding:40px 24px 32px;text-align:center;}
+  .header-badge{display:inline-block;background:var(--blue-pale);color:var(--blue);font-size:.75rem;font-weight:700;letter-spacing:.1em;padding:4px 14px;border-radius:99px;margin-bottom:16px;}
+  header h1{font-family:'Noto Serif JP',serif;font-size:clamp(1.4rem,5vw,1.9rem);font-weight:700;line-height:1.5;margin-bottom:10px;}
+  header h1 .g{color:var(--green);} header h1 .b{color:var(--blue);}
+  header p{font-size:.85rem;color:var(--muted);margin-top:8px;}
+
+  main{max-width:680px;margin:0 auto;padding:28px 16px 64px;}
+
+  /* 説明カード */
+  .intro-card{background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:22px 24px;margin-bottom:24px;}
+  .intro-card .label{font-weight:700;font-size:.9rem;margin-bottom:10px;color:var(--brown);}
+  .intro-card p{font-size:.95rem;line-height:1.8;}
+  .intro-card strong{color:var(--green);}
+
+  /* フロー */
+  .flow-wrap{background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:22px;margin-bottom:24px;}
+  .flow-title{font-weight:700;font-size:1rem;color:var(--green);margin-bottom:18px;text-align:center;}
+  .flow-steps{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;}
+  .flow-box{border-radius:10px;padding:10px 14px;text-align:center;min-width:88px;font-size:.82rem;font-weight:700;line-height:1.4;}
+  .flow-box.g{background:var(--green-pale);border:1.5px solid var(--green-light);color:var(--green);}
+  .flow-box.o{background:var(--orange-pale);border:1.5px solid var(--orange);color:var(--orange);}
+  .flow-box.b{background:var(--blue-pale);border:1.5px solid var(--blue);color:var(--blue);}
+  .flow-box .sub{font-weight:400;color:var(--muted);font-size:.72rem;margin-top:3px;}
+  .flow-arrow{color:var(--muted);font-size:1.1rem;flex-shrink:0;}
+  .flow-legend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:14px;font-size:.8rem;color:var(--muted);}
+  .flow-legend span{display:flex;align-items:center;gap:5px;}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0;}
+  .dot.g{background:var(--green);} .dot.o{background:var(--orange);} .dot.b{background:var(--blue);}
+
+  /* セクションボタン */
+  .section-btn{display:flex;align-items:center;gap:10px;color:var(--white);font-size:1rem;font-weight:700;padding:16px 20px;border-radius:10px;margin:20px 0 0;cursor:pointer;border:none;width:100%;text-align:left;transition:opacity .2s;}
+  .section-btn:hover{opacity:.88;}
+  .section-btn.green{background:var(--green);}
+  .section-btn.orange{background:var(--orange);}
+  .section-btn.blue{background:var(--blue);}
+  .section-btn .arrow{margin-left:auto;transition:transform .3s;font-size:.85rem;opacity:.8;}
+  .section-btn.open .arrow{transform:rotate(180deg);}
+  .section-body{background:var(--white);border:1.5px solid var(--border);border-top:none;border-radius:0 0 12px 12px;overflow:hidden;max-height:0;transition:max-height .45s ease;}
+  .section-body.open{max-height:9999px;}
+  .section-inner{padding:24px;}
+
+  /* ステップリスト */
+  .step-list{list-style:none;margin-top:4px;}
+  .step-list li{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px dashed var(--border);font-size:.92rem;line-height:1.7;}
+  .step-list li:last-child{border-bottom:none;}
+  .num{flex-shrink:0;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:900;color:#fff;margin-top:2px;}
+  .num.g{background:var(--green);}
+  .num.o{background:var(--orange);}
+  .num.b{background:var(--blue);}
+
+  /* クリックボタン表現 */
+  .btn{display:inline-block;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:6px;margin:0 2px;white-space:nowrap;}
+  .btn.green{background:#1F883D;color:#fff;}
+  .btn.gray{background:#E8E8E8;color:#1a1a1a;border:1px solid #ccc;}
+  .btn.blue{background:#0969DA;color:#fff;}
+  .btn.red{background:#d73a49;color:#fff;}
+  .tab{display:inline-block;border:1.5px solid var(--border);background:var(--cream);color:var(--brown);font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:6px 6px 0 0;margin:0 2px;}
+  code{background:#F0EDE8;border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-family:'Courier New',monospace;font-size:.84em;color:var(--brown);}
+
+  /* ノート */
+  .note{background:var(--orange-pale);border-left:4px solid var(--orange);border-radius:0 8px 8px 0;padding:12px 16px;margin-top:12px;font-size:.87rem;line-height:1.75;}
+  .note .nt{font-weight:700;color:var(--orange);margin-bottom:4px;}
+  .ok{background:var(--green-pale);border-left:4px solid var(--green);border-radius:0 8px 8px 0;padding:12px 16px;margin-top:12px;font-size:.87rem;line-height:1.75;}
+  .ok .ot{font-weight:700;color:var(--green);margin-bottom:4px;}
+  .info{background:var(--blue-pale);border-left:4px solid var(--blue);border-radius:0 8px 8px 0;padding:12px 16px;margin-top:12px;font-size:.87rem;line-height:1.75;}
+  .info .it{font-weight:700;color:var(--blue);margin-bottom:4px;}
+
+  /* テーブル */
+  .tbl{width:100%;border-collapse:collapse;margin-top:14px;font-size:.88rem;}
+  .tbl th{padding:9px 12px;text-align:left;font-weight:700;color:#fff;}
+  .tbl th.g{background:var(--green);}
+  .tbl th.b{background:var(--blue);}
+  .tbl td{border:1px solid var(--border);padding:10px 12px;background:var(--white);vertical-align:top;line-height:1.7;}
+  .tbl tr:nth-child(even) td{background:var(--cream);}
+
+  .divider{border:none;border-top:2px dashed var(--border);margin:28px 0;}
+  .section-label{font-size:.78rem;font-weight:700;letter-spacing:.08em;color:var(--muted);margin:28px 0 4px;padding-left:2px;}
+
+  footer{text-align:center;padding:24px 16px;font-size:.78rem;color:var(--muted);border-top:1px solid var(--border);background:var(--white);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-badge">スタッフ共有用マニュアル</div>
+  <h1>📗 取説：<span class="g">Shopify</span> ＋ <span class="b">GA4</span><br>月次レポート自動化</h1>
+  <p>売上・アクセス分析を毎月1日朝9時に自動生成 / チーム共有用</p>
+</header>
+
+<main>
+
+  <div class="intro-card">
+    <div class="label">📌 この取説でできること</div>
+    <p>
+      ShopifyとGoogle Analytics 4のデータを<br>
+      <strong>毎月1日朝9時に自動で取得</strong>し、<br>
+      分析xlsx（12シート）＋ 月初チェックリストHTMLを<br>
+      自動生成する仕組みを作る。<br><br>
+      設定は<strong>最初の1回だけ</strong>。あとは何もしなくてOK。
+    </p>
+  </div>
+
+  <!-- 全体フロー -->
+  <div class="flow-wrap">
+    <div class="flow-title">🗺 全体の流れ（一目で見る）</div>
+    <div class="flow-steps">
+      <div class="flow-box g">STEP1<div class="sub">GitHub登録</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box g">STEP2<div class="sub">保管場所を作る</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box g">STEP3<div class="sub">ファイル<br>アップロード</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box o">STEP4<div class="sub">Shopify<br>トークン発行</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box b">STEP5<div class="sub">GA4<br>サービスアカウント</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box g">STEP6<div class="sub">パスワード<br>登録</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box g">STEP7<div class="sub">テスト実行<br>🎉完成</div></div>
+    </div>
+    <div class="flow-legend">
+      <span><span class="dot g"></span>GitHub側の操作</span>
+      <span><span class="dot o"></span>Shopify側の操作</span>
+      <span><span class="dot b"></span>Google側の操作（GA4）</span>
+    </div>
+  </div>
+
+  <!-- ===== STEP1 ===== -->
+  <div class="section-label">🟢 GITHUB側の設定</div>
+
+  <button class="section-btn green open" onclick="toggle(this)">
+    <span>🟢</span> STEP 1｜GitHubのアカウントを作る
+    <span class="arrow">▼</span>
+  </button>
+  <div class="section-body open">
+    <div class="section-inner">
+      <div class="info">
+        <div class="it">💡 GitHubとは？</div>
+        プログラムを保管・管理する無料のサービスです。今回は「自動実行の司令塔」として使います。
+      </div>
+      <ul class="step-list" style="margin-top:16px;">
+        <li><span class="num g">1</span><span>ブラウザ（ChromeやSafari）で <code>github.com</code> と入力してEnterを押す</span></li>
+        <li><span class="num g">2</span><span>右上の <span class="btn green">Sign up</span> をクリック</span></li>
+        <li><span class="num g">3</span><span>メールアドレス・パスワード・ユーザー名（英数字）を入力して登録を完了する</span></li>
+        <li><span class="num g">4</span><span>登録したメールアドレスに届いた確認メールを開き、確認ボタンをクリックする</span></li>
+      </ul>
+      <div class="ok">
+        <div class="ot">✅ 完了の目安</div>
+        GitHubのトップページが表示され、右上に自分のアイコンが出ていればOK。<br>
+        ※すでにアカウントを持っている場合はログインしてSTEP2へ。
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== STEP2 ===== -->
+  <button class="section-btn green" onclick="toggle(this)">
+    <span>🟢</span> STEP 2｜保管場所（リポジトリ）を作る
+    <span class="arrow">▼</span>
+  </button>
+  <div class="section-body">
+    <div class="section-inner">
+      <div class="info">
+        <div class="it">💡 リポジトリとは？</div>
+        ファイルを入れておく「フォルダ」のようなものです。ここにプログラムを置いておきます。
+      </div>
+      <ul class="step-list" style="margin-top:16px;">
+        <li><span class="num g">1</span><span>画面右上の <span class="btn gray">＋</span> をクリック</span></li>
+        <li><span class="num g">2</span><span>「New repository」をクリック</span></li>
+        <li><span class="num g">3</span><span>「Repository name」の欄に <code>shopify-report</code> と入力する</span></li>
+        <li><span class="num g">4</span><span>「Private」を選択する（ストアの情報を守るため、必ずPrivateを選ぶ）</span></li>
+        <li><span class="num g">5</span><span>一番下の <span class="btn green">Create repository</span> をクリック</span></li>
+      </ul>
+      <div class="ok">
+        <div class="ot">✅ 完了の目安</div>
+        「shopify-report」というページが開けばOK。
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== STEP3 ===== -->
+  <button class="section-btn green" onclick="toggle(this)">
+    <span>🟢</span> STEP 3｜ファイルをアップロードする
+    <span class="arrow">▼</span>
+  </button>
+  <div class="section-body">
+    <div class="section-inner">
+      <ul class="step-list">
+        <li><span class="num g">1</span><span>ダウンロードした <code>shopify-ga4-automation.zip</code> をダブルクリックして解凍する</span></li>
+        <li><span class="num g">2</span><span>解凍してできたフォルダを開く</span></li>
+        <li><span class="num g">3</span><span>GitHubのページに戻り、「<strong>uploading an existing file</strong>」というリンクをクリックする</span></li>
+        <li><span class="num g">4</span><span>フォルダの中にある <code>.github</code>・<code>scripts</code>・<code>requirements.txt</code> の3つを全部選んで、GitHubの画面にドラッグ＆ドロップする</span></li>
+        <li><span class="num g">5</span><span>画面下の <span class="btn green">Commit changes</span> をクリックする</span></li>
+      </ul>
+      <div class="note">
+        <div class="nt">⚠️ Macをお使いの方へ</div>
+        <code>.github</code> フォルダは「.（ドット）」から始まるため、通常は見えません。<br>
+        フォルダを開いた状態で <strong>Command ＋ Shift ＋ .(ピリオド)</strong> を同時に押すと表示されます。
+      </div>
+      <div class="ok">
+        <div class="ot">✅ 完了の目安</div>
+        GitHubの画面に <code>.github</code>・<code>scripts</code>・<code>requirements.txt</code> の3つが並んで表示されていればOK。
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== STEP4 ===== -->
+  <div class="section-label" style="margin-top:32px;">🟠 SHOPIFY側の設定</div>
+
+  <button class="section-btn orange" onclick="toggle(this)">
+    <span>🟠</span> STEP 4｜Shopifyのアクセストークン（鍵）を発行する
+    <span class="arrow">▼</span>
+  </button>
+  <div class="section-body">
+    <div class="section-inner">
+      <div class="info">
+        <div class="it">💡 アクセストークンとは？</div>
+        「このプログラムにShopifyのデータを読んでいいよ」という許可証です。パスワードのようなものです。
+      </div>
+      <ul class="step-list" style="margin-top:16px;">
+        <li><span class="num o">1</span><span>ブラウザで自分のShopify管理画面を開く（<code>あなたのストア名.myshopify.com/admin</code>）</span></li>
+        <li><span class="num o">2</span><span>左の一番下にある「<strong>設定</strong>」をクリック</span></li>
+        <li><span class="num o">3</span><span>「<strong>アプリと販売チャネル</strong>」をクリック</span></li>
+        <li><span class="num o">4</span><span>右上の「<strong>アプリを開発する</strong>」をクリック（初回は確認画面が出るので「許可する」をクリック）</span></li>
+        <li><span class="num o">5</span><span>「<strong>アプリを作成</strong>」をクリック → アプリ名に <code>月次レポート</code> と入力 →「<strong>アプリを作成</strong>」をクリック</span></li>
+        <li><span class="num o">6</span><span>「<strong>APIの設定を構成する</strong>」タブをクリック</span></li>
+        <li><span class="num o">7</span><span>以下の3つを探し、それぞれ「<strong>読み取りアクセス</strong>」に変更する：<br>「注文（Orders）」「商品（Products）」「顧客（Customers）」</span></li>
+        <li><span class="num o">8</span><span>右上の「<strong>保存</strong>」をクリック</span></li>
+        <li><span class="num o">9</span><span>「<strong>アプリをインストール</strong>」タブをクリック →「<strong>インストール</strong>」をクリック</span></li>
+        <li><span class="num o">10</span><span>「<strong>APIアクセストークンを表示</strong>」をクリック → <code>shpat_</code> から始まる文字列が表示される</span></li>
+        <li><span class="num o">11</span><span>その文字列を全部コピーして、<strong>メモ帳など（絶対に閉じない場所）</strong>に貼り付けて保存しておく</span></li>
+      </ul>
+      <div class="note">
+        <div class="nt">⚠️ 絶対に注意！</div>
+        このトークンは<strong>この画面を閉じると二度と表示されません。</strong><br>
+        必ずコピーしてメモ帳・Notionなどに保存してからページを閉じてください。
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== STEP5 ===== -->
+  <div class="section-label" style="margin-top:32px;">🔵 GOOGLE（GA4）側の設定</div>
+
+  <button class="section-btn blue" onclick="toggle(this)">
+    <span>🔵</span> STEP 5｜GA4のサービスアカウント（専用ユーザー）を作る
+    <span class="arrow">▼</span>
+  </button>
+  <div class="section-body">
+    <div class="section-inner">
+      <div class="info">
+        <div class="it">💡 サービスアカウントとは？</div>
+        「自動プログラム専用のGoogleアカウント」です。このアカウントにGA4の閲覧権限を与えることで、毎月自動でアクセスデータを取得できるようになります。
+      </div>
+
+      <p style="font-weight:700;margin:18px 0 8px;color:var(--blue);">① Google Cloud でサービスアカウントを作る</p>
+      <ul class="step-list">
+        <li><span class="num b">1</span><span>ブラウザで <code>console.cloud.google.com</code> と入力してEnter → Googleアカウントでログイン</span></li>
+        <li><span class="num b">2</span><span>画面上部の「プロジェクトを選択」をクリック → 右上の「<strong>新しいプロジェクト</strong>」をクリック</span></li>
+        <li><span class="num b">3</span><span>プロジェクト名に <code>shopify-report</code> と入力 →「<strong>作成</strong>」をクリック</span></li>
+        <li><span class="num b">4</span><span>画面左上の三本線（☰）をクリック →「<strong>APIとサービス</strong>」→「<strong>ライブラリ</strong>」をクリック</span></li>
+        <li><span class="num b">5</span><span>検索欄に <code>Google Analytics Data API</code> と入力 → 表示されたAPIをクリック → <span class="btn blue">有効にする</span> をクリック</span></li>
+        <li><span class="num b">6</span><span>左メニューの「<strong>IAMと管理</strong>」→「<strong>サービスアカウント</strong>」をクリック</span></li>
+        <li><span class="num b">7</span><span>上部の <span class="btn blue">＋ サービスアカウントを作成</span> をクリック</span></li>
+        <li><span class="num b">8</span><span>サービスアカウント名に <code>monthly-report</code> と入力 →「<strong>作成して続行</strong>」→「<strong>完了</strong>」をクリック</span></li>
+        <li><span class="num b">9</span><span>一覧に作成されたサービスアカウントが表示されるので、そのメールアドレス（<code>monthly-report@xxx.iam.gserviceaccount.com</code> のような形）を<strong>メモしておく</strong></span></li>
+        <li><span class="num b">10</span><span>そのサービスアカウントの行をクリック →「<strong>キー</strong>」タブをクリック</span></li>
+        <li><span class="num b">11</span><span>「<strong>鍵を追加</strong>」→「<strong>新しい鍵を作成</strong>」をクリック</span></li>
+        <li><span class="num b">12</span><span>「<strong>JSON</strong>」を選択 →「<strong>作成</strong>」をクリック → JSONファイルが自動でダウンロードされる</span></li>
+      </ul>
+      <div class="note">
+        <div class="nt">⚠️ JSONファイルは大切に！</div>
+        ダウンロードされた <code>.json</code> ファイルは後で使います。<br>
+        わかりやすい場所（デスクトップなど）に移動しておいてください。
+      </div>
+
+      <p style="font-weight:700;margin:24px 0 8px;color:var(--blue);">② GA4にサービスアカウントを追加する</p>
+      <ul class="step-list">
+        <li><span class="num b">13</span><span>ブラウザで <code>analytics.google.com</code> を開く</span></li>
+        <li><span class="num b">14</span><span>左下の歯車アイコン「<strong>管理</strong>」をクリック</span></li>
+        <li><span class="num b">15</span><span>真ん中「プロパティ」列の「<strong>プロパティへのアクセス管理</strong>」をクリック</span></li>
+        <li><span class="num b">16</span><span>右上の「<strong>＋</strong>」→「<strong>ユーザーを追加</strong>」をクリック</span></li>
+        <li><span class="num b">17</span><span>メールアドレス欄に、手順9でメモしたサービスアカウントのメールアドレスを貼り付ける</span></li>
+        <li><span class="num b">18</span><span>役割を「<strong>閲覧者</strong>」に設定 →「<strong>追加</strong>」をクリック</span></li>
+      </ul>
+
+      <p style="font-weight:700;margin:24px 0 8px;color:var(--blue);">③ GA4のプロパティIDを調べる</p>
+      <ul class="step-list">
+        <li><span class="num b">19</span><span>GA4管理画面 →「<strong>管理</strong>」→「<strong>プロパティの設定</strong>」をクリック</span></li>
+        <li><span class="num b">20</span><span>「プロパティID」に書いてある数字（例：<code>123456789</code>）を<strong>メモする</strong></span></li>
+      </ul>
+
+      <div class="ok">
+        <div class="ot">✅ この時点でメモ・手元にあるもの</div>
+        ① ダウンロードした <code>.json</code> ファイル（デスクトップなど）<br>
+        ② GA4のプロパティID（数字のみ）
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== STEP6 ===== -->
+  <div class="section-label" style="margin-top:32px;">🟢 仕上げの設定</div>
+
+  <button class="section-btn green" onclick="toggle(this)">
+    <span>🟢</span> STEP 6｜4つのパスワードをGitHubに登録する
+    <span class="arrow">▼</span>
+  </button>
+  <div class="section-body">
+    <div class="section-inner">
+      <div class="info">
+        <div class="it">💡 なぜGitHubに登録するの？</div>
+        ShopifyのトークンやGA4の鍵ファイルを直接プログラムに書いてしまうと危険です。GitHubの「Secrets」という安全な保管場所に登録しておくと、プログラムが必要なときだけ自動で読み取ります。
+      </div>
+      <ul class="step-list" style="margin-top:16px;">
+        <li><span class="num g">1</span><span>GitHubの <code>shopify-report</code> ページに戻る</span></li>
+        <li><span class="num g">2</span><span>上のタブの <span class="tab">Settings</span> をクリック</span></li>
+        <li><span class="num g">3</span><span>左メニューの「<strong>Secrets and variables</strong>」をクリック →「<strong>Actions</strong>」をクリック</span></li>
+        <li><span class="num g">4</span><span><span class="btn green">New repository secret</span> をクリック</span></li>
+        <li><span class="num g">5</span><span>下の表のとおり、4つを1つずつ登録する（毎回「New repository secret」から登録する）</span></li>
+      </ul>
+
+      <table class="tbl">
+        <tr><th class="g">Name（名前の欄に入力）</th><th class="g">Secret（値の欄に入力）</th></tr>
+        <tr>
+          <td><code>SHOPIFY_STORE_URL</code></td>
+          <td><code>https://あなたのストア名.myshopify.com</code><br><small style="color:var(--muted);">例：https://my-shop.myshopify.com</small></td>
+        </tr>
+        <tr>
+          <td><code>SHOPIFY_ACCESS_TOKEN</code></td>
+          <td>STEP4でコピーした <code>shpat_...</code> の文字列</td>
+        </tr>
+        <tr>
+          <td><code>GA4_PROPERTY_ID</code></td>
+          <td>STEP5でメモした数字のみ<br><small style="color:var(--muted);">例：123456789</small></td>
+        </tr>
+        <tr>
+          <td><code>GA4_SERVICE_ACCOUNT_JSON</code></td>
+          <td>ダウンロードした <code>.json</code> ファイルの<strong>中身を全部</strong>貼り付ける<br><small style="color:var(--muted);">※下の手順を参照</small></td>
+        </tr>
+      </table>
+
+      <div class="note" style="margin-top:16px;">
+        <div class="nt">📋 JSONファイルの中身の貼り付け方</div>
+        ① ダウンロードした <code>.json</code> ファイルを右クリック<br>
+        ② Mac：「このアプリケーションで開く」→「テキストエディット」を選択<br>
+        　 Windows：「プログラムから開く」→「メモ帳」を選択<br>
+        ③ 開いたら <strong>Command+A（Mac）/ Ctrl+A（Windows）</strong> で全選択<br>
+        ④ <strong>Command+C（Mac）/ Ctrl+C（Windows）</strong> でコピー<br>
+        ⑤ GitHubのSecret欄に貼り付ける
+      </div>
+
+      <div class="ok">
+        <div class="ot">✅ 完了の目安</div>
+        Secretsの一覧に4つの項目が表示されていればOK。<br>
+        値は「●●●●●●●」のように隠れて表示されるのが正常です。
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== STEP7 ===== -->
+  <button class="section-btn green" onclick="toggle(this)">
+    <span>🟢</span> STEP 7｜試しに動かしてみる（テスト実行）
+    <span class="arrow">▼</span>
+  </button>
+  <div class="section-body">
+    <div class="section-inner">
+      <ul class="step-list">
+        <li><span class="num g">1</span><span>GitHubの <code>shopify-report</code> ページ上部のタブ <span class="tab">Actions</span> をクリック</span></li>
+        <li><span class="num g">2</span><span>左側に「月次Shopify＋GA4レポート自動生成」が表示されるのでクリック</span></li>
+        <li><span class="num g">3</span><span>右側に出てくる <span class="btn green">Run workflow</span> をクリック</span></li>
+        <li><span class="num g">4</span><span>小さなウィンドウが出るので、もう一度 <span class="btn green">Run workflow</span>（緑のボタン）をクリック</span></li>
+        <li><span class="num g">5</span><span>くるくる回る⏳アイコンが出るので、<strong>2〜3分</strong>そのまま待つ</span></li>
+        <li><span class="num g">6</span><span>✅ 緑のチェックマークになれば<strong>成功！</strong></span></li>
+        <li><span class="num g">7</span><span>緑チェックの行をクリック → ページ下部の「<strong>Artifacts</strong>」という欄を探す</span></li>
+        <li><span class="num g">8</span><span><code>monthly-report-...</code> をクリックするとZIPファイルがダウンロードされる</span></li>
+        <li><span class="num g">9</span><span>ZIPを解凍すると <strong>Excelファイル（12シート）</strong> と <strong>チェックリストHTML</strong> が入っている 🎉</span></li>
+      </ul>
+
+      <div class="note">
+        <div class="nt">❌ 赤いバツになってしまった場合</div>
+        その行をクリック →「generate-report」をクリック → 赤くなっている部分をクリックするとエラーの内容が見えます。<br>
+        スクリーンショットを担当者に送ってください。
+      </div>
+
+      <div class="ok">
+        <div class="ot">🎉 設定完了！これ以降は自動です</div>
+        <strong>毎月1日 朝9時に自動で実行</strong>されます。<br>
+        実行後にActionsページを開いてArtifactsからダウンロードするだけです。<br><br>
+        📁 ファイルは<strong>90日間</strong>保存されます。月末までにダウンロードしてGoogle DriveやPCに保存しておきましょう。
+      </div>
+    </div>
+  </div>
+
+  <!-- Q&A -->
+  <button class="section-btn green" onclick="toggle(this)">
+    <span>💬</span> よくある質問・困ったときは
+    <span class="arrow">▼</span>
+  </button>
+  <div class="section-body">
+    <div class="section-inner">
+      <ul class="step-list">
+        <li>
+          <span class="num o">Q</span>
+          <span>
+            <strong>GA4のシートだけエラーになる</strong><br>
+            サービスアカウントのメールアドレスがGA4に正しく追加されているか確認してください（STEP5の手順13〜18）。GA4がエラーでもShopifyのシートは正常に生成されます。
+          </span>
+        </li>
+        <li>
+          <span class="num o">Q</span>
+          <span>
+            <strong>手動で今すぐ実行したいときは？</strong><br>
+            Actionsタブ → 「月次Shopify＋GA4レポート自動生成」→「Run workflow」でいつでも実行できます。
+          </span>
+        </li>
+        <li>
+          <span class="num o">Q</span>
+          <span>
+            <strong>Shopifyのトークンをなくしてしまった</strong><br>
+            STEP4の手順をもう一度行い、新しいトークンを発行してください。GitHubのSecretを新しいトークンに更新すればOKです。
+          </span>
+        </li>
+        <li>
+          <span class="num o">Q</span>
+          <span>
+            <strong>90日を過ぎてファイルが消えてしまった</strong><br>
+            ActionsタブからいつでもRun workflowで再生成できます。過去データではなく「前月分」が生成されます。
+          </span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  ⚡ Shopify＋GA4 月次レポート自動化システム ／ チーム内共有用マニュアル
+</footer>
+
+<script>
+  function toggle(btn){
+    btn.classList.toggle('open');
+    btn.nextElementSibling.classList.toggle('open');
+  }
+</script>
+</body>
+</html>
